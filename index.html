@@ -57,6 +57,7 @@
   .podium-row.first{background:#2e1e08;border-color:#7a5018;}
   /* Textes hardcodés rouge foncé dans les blocs de contrats */
   .ig{color:#7EC85A;}
+  .ibox.ir,.ibox.ir *{color:#F6D0D0 !important;}
   .ir{color:#F0C0C0;}
   .ia{color:#F0B865;}
 }
@@ -383,6 +384,7 @@ body{padding-bottom:env(safe-area-inset-bottom,0);}
   .nb{font-size:14px;padding:11px;}
   button{min-height:38px;}
 }
+html,body{overscroll-behavior-y:none}
 </style>
 </head>
 <body>
@@ -1348,7 +1350,7 @@ function switchTab(id,el){
 }
 function closeAllModals(){['modal-quit','modal-save','modal-transition','modal-end-round','modal-winner'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('open');});if('speechSynthesis' in window)window.speechSynthesis.cancel();}
 function startNewGame(){
-  closeAllModals();
+  closeAllModals();clearCur();
   G={count:0,players:[],contracts:[],rounds:[],curRound:0,curCtr:-1,openPk:-1,saveId:null,saved:false};
   document.querySelectorAll('.cb').forEach(b=>b.classList.remove('sel'));
   const m=document.getElementById('cnt-msg');if(m)m.style.display='none';
@@ -1356,7 +1358,7 @@ function startNewGame(){
   show('s-count');
 }
 function newGame(){
-  closeAllModals();
+  closeAllModals();clearCur();
   G={count:0,players:[],contracts:[],rounds:[],curRound:0,curCtr:-1,openPk:-1,saveId:null,saved:false};
   document.querySelectorAll('.cb').forEach(b=>b.classList.remove('sel'));
   const m=document.getElementById('cnt-msg');if(m)m.style.display='none';
@@ -1482,6 +1484,15 @@ function speakContractChosen(c){
 document.getElementById('btn-new-game').addEventListener('click', startNewGame);
 initTTS();
 renderHome();
+// Sauvegarde automatique de la partie en cours (survit à un rechargement)
+const CUR_KEY='barbu_current_game';
+function autoSaveCur(){try{if(G.players&&G.players.length&&G.contracts&&G.contracts.length&&document.getElementById('s-score').classList.contains('active'))localStorage.setItem(CUR_KEY,JSON.stringify(G));}catch(e){}}
+function clearCur(){try{localStorage.removeItem(CUR_KEY);}catch(e){}}
+setInterval(autoSaveCur,1000);
+document.addEventListener('visibilitychange',autoSaveCur);
+window.addEventListener('pagehide',autoSaveCur);
+(function restoreCur(){try{const t=localStorage.getItem(CUR_KEY);if(!t)return;const g=JSON.parse(t);if(g&&g.players&&g.players.length&&g.contracts&&g.contracts.length){G=g;show('s-score');renderScore();}}catch(e){}})();
+
 </script>
 </body>
 </html>
