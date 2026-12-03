@@ -408,6 +408,16 @@ html,body{overscroll-behavior-y:none}
     </div>
   </div>
 </div>
+<div id="modal-replace" class="modal-overlay">
+  <div class="ctr-transition-box">
+    <div class="ctr-done-title" style="font-size:18px">Remplacer un joueur</div>
+    <div class="ctr-done-sub">Change le nom : les scores déjà marqués sont conservés par le nouveau joueur.</div>
+    <div id="rp-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;text-align:left"></div>
+    <div id="rp-err" style="display:none;color:#A32D2D;font-size:12px;margin-bottom:8px"></div>
+    <button class="bp" style="margin-bottom:8px" onclick="applyReplace()">Valider</button>
+    <button class="bs" style="width:100%;margin:0" onclick="closeReplace()">Annuler</button>
+  </div>
+</div>
 <div id="modal-transition" class="modal-overlay">
   <div class="ctr-transition-box">
     <span id="tr-icon" class="ctr-done-icon"></span>
@@ -494,6 +504,7 @@ html,body{overscroll-behavior-y:none}
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="save-btn home-btn" onclick="openQuit()">⌂ Accueil</button>
         <button class="save-btn" onclick="openSaveModal()">Sauvegarder</button>
+        <button class="save-btn" onclick="openReplace()">👥 Joueurs</button>
         <button class="save-btn" id="btn-tts" onclick="toggleTTS()" title="Lecture à voix haute">🔇 Voix</button>
         <select class="save-btn" id="tts-voice-sel" style="display:none;max-width:170px" title="Choisir la voix" onchange="setTTSVoice(this.value)"></select>
         <button class="save-btn" onclick="buildStats();show('s-stats');switchTab('t-scores',null)">Statistiques</button>
@@ -673,6 +684,35 @@ function renderHome(){
 
 function loadSave(id){const s=getSaves().find(x=>x.id===id);if(!s)return;G=JSON.parse(JSON.stringify(s.state));G.saveId=id;G.saved=true;setSaveStatus(true);show('s-score');renderScore();}
 function deleteSave(id){putSaves(getSaves().filter(s=>s.id!==id));if(G.saveId===id){G.saveId=null;G.saved=false;}renderHome();}
+function openReplace(){
+  const l=document.getElementById('rp-list');
+  l.innerHTML='';
+  G.players.forEach((p,i)=>{
+    const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px';
+    const av=document.createElement('span');av.style.fontSize='22px';av.textContent=p.avatar;
+    const inp=document.createElement('input');inp.type='text';inp.id='rp-'+i;inp.value=p.name;inp.maxLength=20;inp.style.cssText='flex:1;font-size:16px;padding:8px;border-radius:8px;border:0.5px solid var(--border-md);background:var(--bg-primary);color:var(--text-primary)';
+    row.appendChild(av);row.appendChild(inp);l.appendChild(row);
+  });
+  document.getElementById('rp-err').style.display='none';
+  document.getElementById('modal-replace').classList.add('open');
+}
+function closeReplace(){document.getElementById('modal-replace').classList.remove('open');}
+function applyReplace(){
+  const names=G.players.map((_,i)=>document.getElementById('rp-'+i).value.trim());
+  const err=document.getElementById('rp-err');
+  if(names.some(n=>!n)){err.textContent='Chaque joueur doit avoir un nom.';err.style.display='block';return;}
+  if(new Set(names.map(n=>n.toLowerCase())).size!==names.length){err.textContent='Deux joueurs ne peuvent pas avoir le même nom.';err.style.display='block';return;}
+  const old=G.players.map(p=>p.name);
+  G.rounds.forEach(r=>{Object.keys(r.contracts).forEach(cid=>{
+    const src=r.contracts[cid],dst={};
+    old.forEach((o,i)=>{dst[names[i]]=src[o];});
+    r.contracts[cid]=dst;
+  });});
+  G.players.forEach((p,i)=>{p.name=names[i];});
+  closeReplace();
+  renderScore();
+  autoSaveCur();
+}
 function openQuit(){document.getElementById('modal-quit').classList.add('open');}
 function closeQuit(){document.getElementById('modal-quit').classList.remove('open');}
 function confirmQuit(){closeQuit();newGame();}
@@ -1356,7 +1396,7 @@ function switchTab(id,el){
   if(el)el.classList.add('active');
   else{const ids=['t-scores','t-stats','t-rounds'];document.querySelectorAll('.tab').forEach((t,i)=>{if(ids[i]===id)t.classList.add('active');});}
 }
-function closeAllModals(){['modal-quit','modal-save','modal-transition','modal-end-round','modal-winner'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('open');});if('speechSynthesis' in window)window.speechSynthesis.cancel();}
+function closeAllModals(){['modal-quit','modal-save','modal-replace','modal-transition','modal-end-round','modal-winner'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('open');});if('speechSynthesis' in window)window.speechSynthesis.cancel();}
 function startNewGame(){
   closeAllModals();clearCur();
   G={count:0,players:[],contracts:[],rounds:[],curRound:0,curCtr:-1,openPk:-1,saveId:null,saved:false};
