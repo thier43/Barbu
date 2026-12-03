@@ -1432,11 +1432,10 @@ function scoreToText(val){
 function speakContractScore(c,r){
   if(!ttsEnabled)return;
   let text=c.name+'. ';
-  G.players.forEach(p=>{
-    const v=calcScore(p,c,r.contracts);
-    if(v!==null){
-      text+=p.name+' : '+scoreToText(v)+' point'+(Math.abs(v)>1?'s':'')+'. ';
-    }
+  const list=G.players.map(p=>({p:p,v:calcScore(p,c,r.contracts)})).filter(x=>x.v!==null&&x.v!==0).sort((a,b)=>b.v-a.v);
+  if(!list.length)text+='Personne ne marque de points. ';
+  list.forEach(x=>{
+    text+=x.p.name+' : '+scoreToText(x.v)+' point'+(Math.abs(x.v)>1?'s':'')+'. ';
   });
   speak(text);
 }
@@ -1448,7 +1447,7 @@ function speakRoundSummary(r){
   const winner=ps[0];
   let text='Fin de la manche '+r.roundNum+'. ';
   text+='Scores : ';
-  G.players.forEach(p=>{
+  ps.forEach(p=>{
     const t=roundTotal(p,r);
     text+=p.name+' : '+scoreToText(t)+' point'+(Math.abs(t)>1?'s':'')+'. ';
   });
