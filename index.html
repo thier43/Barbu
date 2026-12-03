@@ -414,7 +414,8 @@ html,body{overscroll-behavior-y:none}
     <div id="tr-title" class="ctr-done-title"></div>
     <div id="tr-sub" class="ctr-done-sub"></div>
     <div id="tr-remaining" class="remaining-ctrs"></div>
-    <button class="bp" style="margin-bottom:0" onclick="closeTransition()">Continuer →</button>
+    <button class="bp" style="margin-bottom:8px" onclick="closeTransition()">Continuer →</button>
+    <button class="bs" style="width:100%;margin:0" onclick="correctScores()">✏️ Corriger les scores</button>
   </div>
 </div>
 
@@ -722,6 +723,12 @@ function showTransition(doneCi){
     document.getElementById('tr-remaining').innerHTML=remaining.map(c=>'<div class="rem-ctr-item"><span class="rem-ctr-icon">'+c.icon+'</span><span class="rem-ctr-name">'+c.name+'</span><span class="rem-ctr-pts">'+getCtrDesc(c)+'</span></div>').join('');
   }
   document.getElementById('modal-transition').classList.add('open');
+}
+
+function correctScores(){
+  try{if('speechSynthesis' in window)window.speechSynthesis.cancel();}catch(e){}
+  document.getElementById('modal-transition').classList.remove('open');
+  renderScore();
 }
 
 function closeTransition(){
