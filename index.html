@@ -587,7 +587,7 @@ function clearPlayersMemory(){
 
 const DCTRS=[
   {id:'plis',icon:'♠',name:'Plis',pts:5,neg:true,mode:'per',limitType:'total',limitLabel:'plis',getLimit:(n,c)=>Math.floor(c/n)},
-  {id:'coeurs',icon:'♥',name:'Cœurs',pts:5,neg:true,mode:'per',limitType:'total',limitLabel:'cœurs',getLimit:()=>13},
+  {id:'coeurs',icon:'♥',name:'Cœurs',pts:5,neg:true,mode:'per',limitType:'total',limitLabel:'cœurs',getLimit:(n)=>13-(cardsInfo(n).removed.some(r=>r.suit==='cœur')?1:0)},
   {id:'barbu',icon:'🧔',name:'Barbu',pts:40,neg:true,mode:'flat',limitType:'single',limitLabel:'roi de cœur',getLimit:()=>1},
   {id:'reussite',icon:'★',name:'Réussite',pts:50,pts2:25,neg:false,mode:'rank',limitType:'rank',limitLabel:'classement'},
   {id:'dames',icon:'♛',name:'Dames',pts:10,neg:true,mode:'per',limitType:'total',limitLabel:'dames',getLimit:()=>4},
@@ -600,7 +600,7 @@ function getSaves(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]
 function putSaves(a){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(a));return true;}catch{return false;}}
 function cardsInfo(n){const rem=52%n,per=Math.floor(52/n),removed=[];for(let i=0;i<rem;i++)removed.push({suit:SUITS[i],sym:SSYM[i]});return{per,removed,inPlay:per*n};}
 function cip(){return cardsInfo(G.count).inPlay;}
-function getLimit(c){if(c.limitType==='total'||c.limitType==='single')return c.getLimit(G.count,cip());return null;}
+function getLimit(c){const d=DCTRS.find(x=>x.id===c.id)||c;if(d.limitType==='total'||d.limitType==='single')return d.getLimit(G.count,cip());return null;}
 function getTotalSaisi(cs){return G.players.reduce((s,p)=>{const v=cs[p.name];return s+(v!==null&&v!==undefined?parseInt(v)||0:0);},0);}
 function ctrHasAnyValue(r,cid){return G.players.some(p=>{const v=r.contracts[cid][p.name];return v!==null&&v!==undefined;});}
 function ctrAllFilled(r,cid){
