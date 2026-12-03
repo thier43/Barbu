@@ -495,6 +495,7 @@ html,body{overscroll-behavior-y:none}
         <button class="save-btn home-btn" onclick="openQuit()">⌂ Accueil</button>
         <button class="save-btn" onclick="openSaveModal()">Sauvegarder</button>
         <button class="save-btn" id="btn-tts" onclick="toggleTTS()" title="Lecture à voix haute">🔇 Voix</button>
+        <select class="save-btn" id="tts-voice-sel" style="display:none;max-width:170px" title="Choisir la voix" onchange="setTTSVoice(this.value)"></select>
         <button class="save-btn" onclick="buildStats();show('s-stats');switchTab('t-scores',null)">Statistiques</button>
       </div>
     </div>
@@ -1380,16 +1381,35 @@ function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.re
 let ttsEnabled = false;
 let ttsVoice = null;
 
+const TTS_KEY='barbu_tts_voice';
+function ttsScore(v){
+  let sc=0;const n=(v.name||'').toLowerCase();
+  if(/^fr[-_]fr/i.test(v.lang))sc+=20;else if(/^fr/i.test(v.lang))sc+=10;else return -1;
+  if(/natural|neural|online|premium|enhanced|wavenet|studio/.test(n))sc+=40;
+  if(/google|microsoft|siri/.test(n))sc+=15;
+  if(!v.localService)sc+=10;
+  return sc;
+}
+function setTTSVoice(name){
+  const v=window.speechSynthesis.getVoices().find(x=>x.name===name);
+  if(!v)return;
+  ttsVoice=v;
+  try{localStorage.setItem(TTS_KEY,name);}catch(e){}
+  speak('Bonjour, voici la voix choisie.');
+}
 function initTTS(){
   if(!('speechSynthesis' in window))return;
-  // Charger les voix françaises
   function loadVoices(){
-    const voices = window.speechSynthesis.getVoices();
-    // Chercher une voix française
-    ttsVoice = voices.find(v=>v.lang.startsWith('fr')&&v.localService)
-      || voices.find(v=>v.lang.startsWith('fr'))
-      || voices[0]
-      || null;
+    const voices=window.speechSynthesis.getVoices();
+    const fr=voices.map(v=>({v:v,s:ttsScore(v)})).filter(x=>x.s>=0).sort((a,b)=>b.s-a.s).map(x=>x.v);
+    let saved=null;try{saved=localStorage.getItem(TTS_KEY);}catch(e){}
+    ttsVoice=fr.find(v=>v.name===saved)||fr[0]||voices[0]||null;
+    const sel=document.getElementById('tts-voice-sel');
+    if(sel){
+      sel.innerHTML=fr.map(v=>'<option value="'+v.name.replace(/"/g,'&quot;')+'">'+v.name.replace(/^(Microsoft|Google)\s+/,'').slice(0,28)+(v.localService?'':' ☁')+'</option>').join('');
+      if(ttsVoice)sel.value=ttsVoice.name;
+      sel.dataset.n=fr.length;
+    }
   }
   loadVoices();
   if(window.speechSynthesis.onvoiceschanged!==undefined){
@@ -1402,8 +1422,8 @@ function speak(text){
   window.speechSynthesis.cancel();
   const utt=new SpeechSynthesisUtterance(text);
   utt.lang='fr-FR';
-  utt.rate=0.92;
-  utt.pitch=1.05;
+  utt.rate=1.0;
+  utt.pitch=1.0;
   if(ttsVoice)utt.voice=ttsVoice;
   window.speechSynthesis.speak(utt);
 }
@@ -1419,6 +1439,7 @@ function toggleTTS(){
     btn.textContent=ttsEnabled?'🔊 Voix':'🔇 Voix';
     btn.classList.toggle('tts-on', ttsEnabled);
   }
+  const sel=document.getElementById('tts-voice-sel');if(sel)sel.style.display=(ttsEnabled&&+sel.dataset.n>1)?'':'none';
   if(ttsEnabled){
     speak('Lecture des scores activée.');
   } else {
